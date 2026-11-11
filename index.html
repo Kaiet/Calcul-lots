@@ -153,13 +153,26 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
               <option value="XAUUSD">XAUUSD · Or</option>
               <option value="XAGUSD">XAGUSD · Argent</option>
             </optgroup>
-            <optgroup label="Indices · États-Unis">
+            <optgroup label="Indices futures (.fs)">
+              <option value="NAS100.fs">NAS100.fs · Nasdaq 100</option>
+              <option value="S&amp;P.fs">S&amp;P.fs · S&amp;P 500</option>
+              <option value="DJ30.fs">DJ30.fs · Dow Jones</option>
+              <option value="DAX40.fs">DAX40.fs · DAX 40 (Allemagne)</option>
+              <option value="CAC40.fs">CAC40.fs · CAC 40 (France)</option>
+              <option value="EUSTX50.fs">EUSTX50.fs · Euro Stoxx 50</option>
+              <option value="FT100.fs">FT100.fs · FTSE 100 (Royaume-Uni)</option>
+              <option value="NK225.fs">NK225.fs · Nikkei 225 (Japon)</option>
+              <option value="HSI.fs">HSI.fs · Hang Seng (Hong Kong)</option>
+              <option value="SPI200.fs">SPI200.fs · ASX 200 (Australie)</option>
+              <option value="CHINA50.fs">CHINA50.fs · China A50</option>
+            </optgroup>
+            <optgroup label="Indices cash · États-Unis">
               <option value="USTECH">USTECH · Nasdaq 100</option>
               <option value="US500">US500 · S&amp;P 500</option>
               <option value="US30">US30 · Dow Jones</option>
               <option value="US2000">US2000 · Russell 2000</option>
             </optgroup>
-            <optgroup label="Indices · Europe">
+            <optgroup label="Indices cash · Europe">
               <option value="FRA40">FRA40 · CAC 40 (France)</option>
               <option value="GER40">GER40 · DAX 40 (Allemagne)</option>
               <option value="EU50">EU50 · Euro Stoxx 50</option>
@@ -169,7 +182,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
               <option value="NETH25">NETH25 · AEX (Pays-Bas)</option>
               <option value="SWI20">SWI20 · SMI (Suisse)</option>
             </optgroup>
-            <optgroup label="Indices · Asie-Pacifique">
+            <optgroup label="Indices cash · Asie-Pacifique">
               <option value="JPN225">JPN225 · Nikkei 225 (Japon)</option>
               <option value="HK50">HK50 · Hang Seng (Hong Kong)</option>
               <option value="CN50">CN50 · China A50 (Chine)</option>
@@ -229,7 +242,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
           <label for="v3"><span>Volume <span class="auto" data-auto>auto</span></span><input id="v3" type="number" inputmode="decimal" step="0.01" min="0" placeholder="—"></label>
         </div>
         <div class="tot"><span>Volume total</span><strong class="num" id="totLots">—</strong></div>
-        <p class="hint">Chaque TP est une position séparée avec le même stop loss. Laisse un TP vide pour ne pas ouvrir ce trade. 1 pip = 0,10 $ sur l'or, 1 point sur les indices.</p>
+        <p class="hint">Chaque TP est une position séparée avec le même stop loss. Laisse un TP vide pour ne pas ouvrir ce trade. 1 pip = 0,10 $ sur l'or, 1 point sur les indices. Choisis bien la version de l'indice : <strong>.fs</strong> (futures) et cash n'ont pas la même taille de contrat.</p>
       </section>
 
       <section class="panel" aria-labelledby="h-cpt">
@@ -305,10 +318,14 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   // q = devise de cotation, c = taille du contrat, pip = taille d'un pip, p = pas de prix, u = unité affichée
   var INST={
     XAUUSD:{c:100,pip:0.1,p:0.01,q:"USD",u:"oz d'or"}, XAGUSD:{c:5000,pip:0.01,p:0.001,q:"USD",u:"oz d'argent"},
-    USTECH:{c:1,pip:1,p:0.01,q:"USD"}, US500:{c:1,pip:1,p:0.01,q:"USD"}, US30:{c:1,pip:1,p:0.01,q:"USD"}, US2000:{c:1,pip:1,p:0.01,q:"USD"},
-    FRA40:{c:1,pip:1,p:0.01,q:"EUR"}, GER40:{c:1,pip:1,p:0.01,q:"EUR"}, EU50:{c:1,pip:1,p:0.01,q:"EUR"}, UK100:{c:1,pip:1,p:0.01,q:"GBP"},
-    SPA35:{c:1,pip:1,p:0.01,q:"EUR"}, IT40:{c:1,pip:1,p:0.01,q:"EUR"}, NETH25:{c:10,pip:1,p:0.01,q:"EUR"}, SWI20:{c:1,pip:1,p:0.01,q:"CHF"},
-    JPN225:{c:100,pip:1,p:0.01,q:"JPY"}, HK50:{c:1,pip:1,p:0.01,q:"HKD"}, CN50:{c:1,pip:1,p:0.01,q:"USD"}, AUS200:{c:1,pip:1,p:0.01,q:"AUD"},
+    "NAS100.fs":{c:20,pip:1,p:0.01,q:"USD",m:0.01}, "S&P.fs":{c:50,pip:1,p:0.01,q:"USD",m:0.01}, "DJ30.fs":{c:5,pip:1,p:0.01,q:"USD",m:0.01},
+    "DAX40.fs":{c:25,pip:1,p:0.01,q:"EUR",m:0.01}, "CAC40.fs":{c:10,pip:1,p:0.01,q:"EUR",m:0.01}, "EUSTX50.fs":{c:10,pip:1,p:0.01,q:"EUR",m:0.01},
+    "FT100.fs":{c:10,pip:1,p:0.01,q:"GBP",m:0.01}, "NK225.fs":{c:500,pip:1,p:0.01,q:"JPY",m:0.01}, "HSI.fs":{c:50,pip:1,p:0.01,q:"HKD",m:0.01},
+    "SPI200.fs":{c:25,pip:1,p:0.01,q:"AUD",m:0.01}, "CHINA50.fs":{c:1,pip:1,p:0.01,q:"USD",m:0.01},
+    USTECH:{c:1,pip:1,p:0.01,q:"USD",m:0.1}, US500:{c:1,pip:1,p:0.01,q:"USD",m:0.1}, US30:{c:1,pip:1,p:0.01,q:"USD",m:0.1}, US2000:{c:1,pip:1,p:0.01,q:"USD",m:0.1},
+    FRA40:{c:1,pip:1,p:0.01,q:"EUR",m:0.1}, GER40:{c:1,pip:1,p:0.01,q:"EUR",m:0.1}, EU50:{c:1,pip:1,p:0.01,q:"EUR",m:0.1}, UK100:{c:1,pip:1,p:0.01,q:"GBP",m:0.1},
+    SPA35:{c:1,pip:1,p:0.01,q:"EUR",m:0.1}, IT40:{c:1,pip:1,p:0.01,q:"EUR",m:0.1}, NETH25:{c:10,pip:1,p:0.01,q:"EUR",m:0.1}, SWI20:{c:1,pip:1,p:0.01,q:"CHF",m:0.1},
+    JPN225:{c:100,pip:1,p:0.01,q:"JPY",m:0.1}, HK50:{c:1,pip:1,p:0.01,q:"HKD",m:0.1}, CN50:{c:1,pip:1,p:0.01,q:"USD",m:0.1}, AUS200:{c:1,pip:1,p:0.01,q:"AUD",m:0.1},
     BTCUSD:{c:1,pip:1,p:0.01,q:"USD",u:"BTC"}, ETHUSD:{c:1,pip:0.1,p:0.01,q:"USD",u:"ETH"},
     EURUSD:{c:100000,pip:0.0001,p:0.00001,q:"USD",u:"€"}, GBPUSD:{c:100000,pip:0.0001,p:0.00001,q:"USD",u:"£"},
     CUSTOM:{c:1,pip:1,p:0.01,q:"USD"}
@@ -325,7 +342,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   function money(v){return nf(v,ccyDec)+" "+ccySym}
   function val(id){var s=$(id).value;if(s===""||s==null)return NaN;return parseFloat(String(s).replace(",","."))}
   function decs(p){var s=String(p);return s.indexOf(".")<0?0:s.split(".")[1].length}
-  function spec(){var b=INST[$("inst").value]||INST.CUSTOM;var c=val("contract"),pip=val("pipSize");return{c:c>0?c:b.c,pip:pip>0?pip:b.pip,p:b.p,q:b.q,u:b.u}}
+  function spec(){var b=INST[$("inst").value]||INST.CUSTOM;var c=val("contract"),pip=val("pipSize");return{c:c>0?c:b.c,pip:pip>0?pip:b.pip,p:b.p,q:b.q,u:b.u,m:b.m||0.01}}
   function rateOf(q){return q==="EUR"?1:RATES[q]}
 
   function save(){try{var o={dir:dir,autoRate:$("autoRate").checked,autoLots:$("autoLots").checked,rates:RATES};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
@@ -349,7 +366,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
     var pd=decs(s.p),pip=s.pip;
     function fp(d){var v=Math.abs(d)/pip;return nf(v,Math.abs(v-Math.round(v))<1e-6?0:1)+" pips"}
     function toEur(x){return x/rate}
-    $("instInfo").textContent="1 lot = "+(s.u?nf(s.c,0)+" "+s.u:nf(s.c,0)+" × l'indice")+" · coté en "+q+" · 1 pip = "+nf(pip,decs(pip));
+    $("instInfo").textContent="1 lot = "+(s.u?nf(s.c,0)+" "+s.u:nf(s.c,0)+" × l'indice")+" · coté en "+q+" · 1 pip = "+nf(pip,decs(pip))+" · lot min. "+nf(s.m,2);
 
     // Trades actifs = ceux qui ont un TP
     var act=[1,2,3].map(function(n){return{n:n,tp:val("tp"+n)}}).filter(function(t){return isFinite(t.tp)});
@@ -363,18 +380,18 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
     var per=isFinite(lotsMax)?Math.floor(lotsMax/act.length*100+1e-9)/100:NaN;
     var autoL=$("autoLots").checked;
     document.querySelectorAll("[data-auto]").forEach(function(e){e.hidden=!autoL});
-    if(autoL&&isFinite(per)){[1,2,3].forEach(function(n){var on=act.some(function(a){return a.n===n});$("v"+n).value=on?Math.max(per,0.01).toFixed(2):""})}
+    if(autoL&&isFinite(per)){[1,2,3].forEach(function(n){var on=act.some(function(a){return a.n===n});$("v"+n).value=on?Math.max(per,s.m).toFixed(2):""})}
     act.forEach(function(a){var v=val("v"+a.n);a.lots=v>0?v:0});
     var total=act.reduce(function(t,a){return t+a.lots},0);
     $("totLots").textContent=nf(total,2)+" lot"+(act.length>1?" ("+act.length+" trades)":"");
 
     $("invTxt").className="hint";
-    if(isFinite(per)&&per>=0.01){
+    if(isFinite(per)&&per>=s.m-1e-9){
       $("invLots").textContent=nf(per*act.length,2)+" lot";
       $("invTxt").textContent=(act.length>1?"soit "+act.length+" trades de "+nf(per,2)+" lot · ":"")+"risque max "+eur(rEur)+(rPct>0?" ("+nf(rPct,2)+" % du solde)":"")+" avec un stop à "+fp(dist)+" · perte réelle "+eur(toEur(per*act.length*s.c*dist));
     }else if(isFinite(per)){
-      $("invLots").textContent=nf(0.01*act.length,2)+" lot";$("invTxt").className="hint bad";
-      $("invTxt").textContent=(act.length>1?"Pas assez pour "+act.length+" trades : 0,01 lot chacun":"Même 0,01 lot")+" dépasse ton risque, avec une perte de "+eur(toEur(0.01*act.length*s.c*dist))+" au stop. Rapproche ton stop, retire un TP ou augmente le risque.";
+      $("invLots").textContent=nf(s.m*act.length,2)+" lot";$("invTxt").className="hint bad";
+      $("invTxt").textContent=(act.length>1?"Pas assez pour "+act.length+" trades : "+nf(s.m,2)+" lot chacun (minimum)":"Même le minimum de "+nf(s.m,2)+" lot")+" dépasse ton risque, avec une perte de "+eur(toEur(s.m*act.length*s.c*dist))+" au stop. Rapproche ton stop, retire un TP ou augmente le risque.";
     }else{$("invLots").textContent="—";$("invTxt").textContent="indique un risque, un prix d'entrée et un stop loss";}
 
     // Bloc volume total
