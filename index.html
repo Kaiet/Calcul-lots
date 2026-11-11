@@ -114,13 +114,18 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}
 details[open] summary{margin-bottom:12px}
 footer{font-size:12.5px;color:var(--muted);max-width:75ch}
 @media (prefers-reduced-motion:no-preference){.zone,.mk{transition:top .25s ease,height .25s ease}}
+.trow{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.trow .tn{font:700 12px var(--f-mono);color:var(--gold);padding-bottom:12px}
+.tot{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-top:1px dashed var(--line);padding-top:10px}
+.res td:first-child{font-family:var(--f-display);white-space:normal;min-width:96px}
+.res td small{display:block;color:var(--muted);font-size:11.5px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Calculateur lots et risque</h1>
-    <p>Combien vaut ton volume en euros, combien tu perds au stop loss et combien tu gagnes à chaque take profit. Compte en EUR, instruments cotés en USD.</p>
+    <p>Combien vaut ton volume en euros, combien tu perds au stop loss et combien tu gagnes à chaque take profit. Un trade par TP, compte en EUR.</p>
   </header>
 
   <section class="panel risk" aria-labelledby="h-inv">
@@ -134,7 +139,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
       </label>
     </div>
     <div><span class="big num" id="invLots">—</span> <span class="hint" id="invTxt"></span></div>
-    <label class="chk" for="autoLots"><input id="autoLots" type="checkbox" checked> Reporter ce volume dans la position</label>
+    <label class="chk" for="autoLots"><input id="autoLots" type="checkbox" checked> Répartir ce volume sur mes trades</label>
   </section>
 
   <div class="grid">
@@ -144,55 +149,87 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
         <h2 id="h-pos">Position</h2>
         <label for="inst">Instrument
           <select id="inst">
-            <option value="XAUUSD">XAUUSD · Or (100 oz / lot)</option>
-            <option value="XAGUSD">XAGUSD · Argent (5 000 oz / lot)</option>
-            <option value="BTCUSD">BTCUSD · Bitcoin (1 BTC / lot)</option>
-            <option value="ETHUSD">ETHUSD · Ether (1 ETH / lot)</option>
-            <option value="EURUSD">EURUSD (100 000 € / lot)</option>
-            <option value="GBPUSD">GBPUSD (100 000 £ / lot)</option>
-            <option value="CUSTOM">Autre (taille de contrat manuelle)</option>
+            <optgroup label="Métaux">
+              <option value="XAUUSD">XAUUSD · Or</option>
+              <option value="XAGUSD">XAGUSD · Argent</option>
+            </optgroup>
+            <optgroup label="Indices · États-Unis">
+              <option value="USTECH">USTECH · Nasdaq 100</option>
+              <option value="US500">US500 · S&amp;P 500</option>
+              <option value="US30">US30 · Dow Jones</option>
+              <option value="US2000">US2000 · Russell 2000</option>
+            </optgroup>
+            <optgroup label="Indices · Europe">
+              <option value="FRA40">FRA40 · CAC 40 (France)</option>
+              <option value="GER40">GER40 · DAX 40 (Allemagne)</option>
+              <option value="EU50">EU50 · Euro Stoxx 50</option>
+              <option value="UK100">UK100 · FTSE 100 (Royaume-Uni)</option>
+              <option value="SPA35">SPA35 · IBEX 35 (Espagne)</option>
+              <option value="IT40">IT40 · FTSE MIB (Italie)</option>
+              <option value="NETH25">NETH25 · AEX (Pays-Bas)</option>
+              <option value="SWI20">SWI20 · SMI (Suisse)</option>
+            </optgroup>
+            <optgroup label="Indices · Asie-Pacifique">
+              <option value="JPN225">JPN225 · Nikkei 225 (Japon)</option>
+              <option value="HK50">HK50 · Hang Seng (Hong Kong)</option>
+              <option value="CN50">CN50 · China A50 (Chine)</option>
+              <option value="AUS200">AUS200 · ASX 200 (Australie)</option>
+            </optgroup>
+            <optgroup label="Crypto">
+              <option value="BTCUSD">BTCUSD · Bitcoin</option>
+              <option value="ETHUSD">ETHUSD · Ether</option>
+            </optgroup>
+            <optgroup label="Forex">
+              <option value="EURUSD">EURUSD</option>
+              <option value="GBPUSD">GBPUSD</option>
+            </optgroup>
+            <optgroup label="Autre">
+              <option value="CUSTOM">Autre (coté en USD)</option>
+            </optgroup>
           </select>
         </label>
-        <div class="row" id="customRow" hidden>
-          <label for="contract">Taille du contrat
-            <input id="contract" type="number" inputmode="decimal" step="any" value="100">
-          </label>
-          <label for="pointSize">Valeur d'un point
-            <input id="pointSize" type="number" inputmode="decimal" step="any" value="0.01">
-          </label>
-        </div>
+        <p class="hint" id="instInfo"></p>
+        <details>
+          <summary>Taille du contrat et du pip</summary>
+          <div class="row">
+            <label for="contract">Taille du contrat
+              <input id="contract" type="number" inputmode="decimal" step="any" value="100">
+            </label>
+            <label for="pipSize">Taille d'un pip
+              <input id="pipSize" type="number" inputmode="decimal" step="any" value="0.1">
+            </label>
+          </div>
+          <p class="hint" style="margin-top:10px">Remplis tout seuls selon l'instrument (barème Axi). À vérifier dans MetaTrader : Cotations → appui long sur le symbole → Spécification.</p>
+        </details>
         <div class="seg" role="group" aria-label="Sens">
           <button type="button" class="buy" id="dirBuy" aria-pressed="false">Buy</button>
           <button type="button" class="sell" id="dirSell" aria-pressed="true">Sell</button>
         </div>
         <div class="row">
-          <label for="lots"><span>Volume (lots) <span class="auto" id="lotsAuto">auto</span></span>
-            <input id="lots" type="number" inputmode="decimal" step="0.01" min="0" value="0.05">
-          </label>
           <label for="entry">Prix d'entrée
             <input id="entry" type="number" inputmode="decimal" step="any" value="4070">
           </label>
-        </div>
-        <div class="row">
-          <label for="sl">Stop loss
+          <label for="sl">Stop loss (commun)
             <input id="sl" type="number" inputmode="decimal" step="any" value="4085">
           </label>
-          <label for="pipSize">Taille d'un pip
-            <input id="pipSize" type="number" inputmode="decimal" step="any" value="0.1">
-          </label>
         </div>
-        <div class="row3">
-          <label for="tp1">TP 1
-            <input id="tp1" type="number" inputmode="decimal" step="any" value="4055">
-          </label>
-          <label for="tp2">TP 2
-            <input id="tp2" type="number" inputmode="decimal" step="any" value="4040">
-          </label>
-          <label for="tp3">TP 3
-            <input id="tp3" type="number" inputmode="decimal" step="any" placeholder="—">
-          </label>
+        <div class="trow">
+          <span class="tn">Trade 1</span>
+          <label for="tp1">TP 1<input id="tp1" type="number" inputmode="decimal" step="any" value="4055"></label>
+          <label for="v1"><span>Volume <span class="auto" data-auto>auto</span></span><input id="v1" type="number" inputmode="decimal" step="0.01" min="0" value="0.01"></label>
         </div>
-        <p class="hint">Laisse un TP vide pour l'ignorer. Sur l'or, 1 pip = 0,10 $ de variation (10 points MetaTrader). Certains sites comptent 0,01 $ ou 1 $ : change la taille du pip pour suivre leur convention.</p>
+        <div class="trow">
+          <span class="tn">Trade 2</span>
+          <label for="tp2">TP 2<input id="tp2" type="number" inputmode="decimal" step="any" value="4040"></label>
+          <label for="v2"><span>Volume <span class="auto" data-auto>auto</span></span><input id="v2" type="number" inputmode="decimal" step="0.01" min="0" value="0.01"></label>
+        </div>
+        <div class="trow">
+          <span class="tn">Trade 3</span>
+          <label for="tp3">TP 3<input id="tp3" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+          <label for="v3"><span>Volume <span class="auto" data-auto>auto</span></span><input id="v3" type="number" inputmode="decimal" step="0.01" min="0" placeholder="—"></label>
+        </div>
+        <div class="tot"><span>Volume total</span><strong class="num" id="totLots">—</strong></div>
+        <p class="hint">Chaque TP est une position séparée avec le même stop loss. Laisse un TP vide pour ne pas ouvrir ce trade. 1 pip = 0,10 $ sur l'or, 1 point sur les indices.</p>
       </section>
 
       <section class="panel" aria-labelledby="h-cpt">
@@ -201,12 +238,12 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
           <label for="balance">Solde (€)
             <input id="balance" type="number" inputmode="decimal" step="any" placeholder="ex. 3000">
           </label>
-          <label for="rate">Taux EUR/USD
-            <input id="rate" type="number" inputmode="decimal" step="0.0001" value="1.1122">
+          <label for="rate" id="rateWrap"><span id="rateLbl">Taux EUR/USD</span>
+            <input id="rate" type="number" inputmode="decimal" step="any" value="1.11">
           </label>
         </div>
-        <p class="hint">Le solde ne compte pas le crédit bonus de 2 000 €. </p>
-        <div class="autorow"><label class="chk" for="autoRate"><input id="autoRate" type="checkbox" checked> Mettre à jour le taux EUR/USD à chaque ouverture</label><span class="hint" id="rateStatus"></span></div>
+        <p class="hint">Le solde ne compte pas le crédit bonus.</p>
+        <div class="autorow"><label class="chk" for="autoRate"><input id="autoRate" type="checkbox" checked> Mettre à jour les taux de change à chaque ouverture</label><span class="hint" id="rateStatus"></span></div>
         <label for="lev">Levier (facultatif, pour la marge)
           <input id="lev" type="number" inputmode="numeric" step="1" placeholder="ex. 100 pour 1:100">
         </label>
@@ -233,11 +270,17 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
       <section class="lot" aria-label="Valeur du volume" id="lotBox"></section>
 
       <section class="panel" aria-labelledby="h-sc">
-        <h2 id="h-sc">Scénarios</h2>
+        <h2 id="h-sc">Trades</h2>
         <p class="warn" id="warn" hidden></p>
         <div class="scen" id="scen"></div>
         <div class="rr" id="rr"></div>
         <div class="ladder" id="ladder" aria-hidden="true"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-res">
+        <h2 id="h-res">Résultat selon où va le prix</h2>
+        <div class="tw"><table class="res" id="res"></table></div>
+        <p class="hint">Stop fixe : les trades encore ouverts sont stoppés au SL. Stop à l'entrée : après le premier TP, tu remontes le stop des autres trades à ton prix d'entrée (break-even), ils sortent alors à 0 €.</p>
       </section>
 
       <section class="panel" aria-labelledby="h-r">
@@ -248,180 +291,217 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
       </section>
 
       <section class="panel" aria-labelledby="h-tab">
-        <h2 id="h-tab">Comparatif des volumes</h2>
+        <h2 id="h-tab">Comparatif des volumes (par trade)</h2>
         <div class="tw"><table id="tab"></table></div>
       </section>
     </div>
   </div>
 
-  <footer>Calcul théorique : gain ou perte = écart de prix × lots × taille du contrat, converti en euros. Le spread, les swaps (positions gardées la nuit) et le glissement en cas de forte volatilité ne sont pas inclus : la perte réelle au stop peut être un peu plus forte. Vérifie la taille de contrat dans MetaTrader (Cotations → appui long sur le symbole → Spécification).</footer>
+  <footer>Calcul théorique : gain ou perte = écart de prix × lots × taille du contrat, converti en euros. Le spread, les swaps (positions gardées la nuit) et le glissement en cas de forte volatilité ne sont pas inclus : la perte réelle au stop peut être un peu plus forte.</footer>
 </div>
 
 <script>
 (function(){
-  var SPECS={XAUUSD:{c:100,p:0.01,pip:0.1,u:"oz d'or"},XAGUSD:{c:5000,p:0.001,pip:0.01,u:"oz d'argent"},BTCUSD:{c:1,p:0.01,pip:1,u:"BTC"},ETHUSD:{c:1,p:0.01,pip:0.1,u:"ETH"},EURUSD:{c:100000,p:0.00001,pip:0.0001,u:"€"},GBPUSD:{c:100000,p:0.00001,pip:0.0001,u:"£"},CUSTOM:{c:100,p:0.01,pip:0.1,u:"unités"}};
+  // q = devise de cotation, c = taille du contrat, pip = taille d'un pip, p = pas de prix, u = unité affichée
+  var INST={
+    XAUUSD:{c:100,pip:0.1,p:0.01,q:"USD",u:"oz d'or"}, XAGUSD:{c:5000,pip:0.01,p:0.001,q:"USD",u:"oz d'argent"},
+    USTECH:{c:1,pip:1,p:0.01,q:"USD"}, US500:{c:1,pip:1,p:0.01,q:"USD"}, US30:{c:1,pip:1,p:0.01,q:"USD"}, US2000:{c:1,pip:1,p:0.01,q:"USD"},
+    FRA40:{c:1,pip:1,p:0.01,q:"EUR"}, GER40:{c:1,pip:1,p:0.01,q:"EUR"}, EU50:{c:1,pip:1,p:0.01,q:"EUR"}, UK100:{c:1,pip:1,p:0.01,q:"GBP"},
+    SPA35:{c:1,pip:1,p:0.01,q:"EUR"}, IT40:{c:1,pip:1,p:0.01,q:"EUR"}, NETH25:{c:10,pip:1,p:0.01,q:"EUR"}, SWI20:{c:1,pip:1,p:0.01,q:"CHF"},
+    JPN225:{c:100,pip:1,p:0.01,q:"JPY"}, HK50:{c:1,pip:1,p:0.01,q:"HKD"}, CN50:{c:1,pip:1,p:0.01,q:"USD"}, AUS200:{c:1,pip:1,p:0.01,q:"AUD"},
+    BTCUSD:{c:1,pip:1,p:0.01,q:"USD",u:"BTC"}, ETHUSD:{c:1,pip:0.1,p:0.01,q:"USD",u:"ETH"},
+    EURUSD:{c:100000,pip:0.0001,p:0.00001,q:"USD",u:"€"}, GBPUSD:{c:100000,pip:0.0001,p:0.00001,q:"USD",u:"£"},
+    CUSTOM:{c:1,pip:1,p:0.01,q:"USD"}
+  };
+  var SYM={USD:"$",EUR:"€",GBP:"£",JPY:"¥",AUD:"A$",HKD:"HK$",CHF:"CHF"};
+  var RATES={USD:1.11,GBP:0.86,JPY:170,AUD:1.7,HKD:8.6,CHF:0.94}; // valeurs de départ, remplacées par la mise à jour
   var $=function(id){return document.getElementById(id)};
-  var ids=["inst","contract","pointSize","pipSize","lots","entry","sl","tp1","tp2","tp3","balance","rate","lev","riskEur","riskPct","cIn","cOut","cLots","cEur"];
-  var dir=-1; // -1 sell, 1 buy
-  var KEY="calc-lots-v1";
+  var ids=["inst","contract","pipSize","entry","sl","tp1","tp2","tp3","v1","v2","v3","balance","lev","riskEur","riskPct","cIn","cOut","cLots","cEur"];
+  var dir=-1, KEY="calc-lots-v2", OLD="calc-lots-v1", ccySym="$", ccyDec=2;
 
   function nf(v,d){if(!isFinite(v))return "—";return v.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})}
   function eur(v){return nf(v,2)+" €"}
-  function usd(v){return nf(v,2)+" $"}
+  function sgn(v){return (v>=0?"+":"−")+eur(Math.abs(v))}
+  function money(v){return nf(v,ccyDec)+" "+ccySym}
   function val(id){var s=$(id).value;if(s===""||s==null)return NaN;return parseFloat(String(s).replace(",","."))}
-  function spec(){var k=$("inst").value;if(k==="CUSTOM")return{c:val("contract"),p:val("pointSize"),u:"unités"};return SPECS[k]}
   function decs(p){var s=String(p);return s.indexOf(".")<0?0:s.split(".")[1].length}
+  function spec(){var b=INST[$("inst").value]||INST.CUSTOM;var c=val("contract"),pip=val("pipSize");return{c:c>0?c:b.c,pip:pip>0?pip:b.pip,p:b.p,q:b.q,u:b.u}}
+  function rateOf(q){return q==="EUR"?1:RATES[q]}
 
-  function save(){try{var o={dir:dir,autoRate:$("autoRate").checked,autoLots:$("autoLots").checked};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-  function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||"null");if(!o)return;ids.forEach(function(i){if(o[i]!=null)$(i).value=o[i]});if(o.dir)dir=o.dir;if(o.autoRate===false)$("autoRate").checked=false;if(o.autoLots===false)$("autoLots").checked=false;if(o.pipSize==null&&SPECS[o.inst])$("pipSize").value=SPECS[o.inst].pip}catch(e){}}
+  function save(){try{var o={dir:dir,autoRate:$("autoRate").checked,autoLots:$("autoLots").checked,rates:RATES};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  function load(){try{
+    var o=JSON.parse(localStorage.getItem(KEY)||"null"),old=false;
+    if(!o){o=JSON.parse(localStorage.getItem(OLD)||"null");old=true}
+    if(!o)return;
+    if(old){if(o.balance!=null)$("balance").value=o.balance;if(o.riskEur!=null)$("riskEur").value=o.riskEur;if(o.riskPct!=null)$("riskPct").value=o.riskPct;if(o.lev!=null)$("lev").value=o.lev;if(o.rate)RATES.USD=parseFloat(o.rate);if(o.autoRate===false)$("autoRate").checked=false;return}
+    if(o.inst&&!INST[o.inst])delete o.inst;
+    ids.forEach(function(i){if(o[i]!=null)$(i).value=o[i]});
+    if(o.dir)dir=o.dir;if(o.autoRate===false)$("autoRate").checked=false;if(o.autoLots===false)$("autoLots").checked=false;
+    if(o.rates)for(var k in o.rates)if(o.rates[k]>0)RATES[k]=o.rates[k];
+  }catch(e){}}
 
+  function showRate(){var q=spec().q;$("rateWrap").hidden=q==="EUR";$("rateLbl").textContent="Taux EUR/"+q;if(q!=="EUR")$("rate").value=RATES[q]}
   function setDir(d){dir=d;$("dirBuy").setAttribute("aria-pressed",d===1);$("dirSell").setAttribute("aria-pressed",d===-1);calc()}
 
   function calc(){
-    var sp0=spec(),e0=val("entry"),sl0=val("sl"),r0=val("rate"),b0=val("balance");
-    var rEur=val("riskEur"),rPct=val("riskPct");
-    if(isFinite(rPct)&&rPct>0&&isFinite(b0)&&b0>0)rEur=b0*rPct/100;
-    var dist=Math.abs(sl0-e0),lotsMax=NaN;
-    if(isFinite(rEur)&&rEur>0&&isFinite(dist)&&dist>0&&r0>0&&sp0.c>0)lotsMax=Math.floor((rEur*r0)/(dist*sp0.c)*100+1e-9)/100;
-    var autoL=$("autoLots").checked;
-    $("lotsAuto").hidden=!autoL;
-    if(autoL&&isFinite(lotsMax))$("lots").value=Math.max(lotsMax,0.01).toFixed(2);
-    var s=spec(),lots=val("lots"),entry=val("entry"),sl=val("sl"),rate=val("rate"),bal=val("balance"),lev=val("lev");
-    $("customRow").hidden=$("inst").value!=="CUSTOM";
-    var units=lots*s.c;                       // ex. 0,05 × 100 = 5 oz
-    var perUsdMove=units;                     // $ gagnés/perdus par 1 $ de mouvement
-    var perPoint=units*s.p;                   // $ par point
-    var notionalUsd=units*entry;
-    var marginEur=(isFinite(lev)&&lev>0)?notionalUsd/lev/rate:NaN;
-    var pd=decs(s.p);
-    var pip=val("pipSize");if(!(pip>0))pip=s.pip||s.p;var perPip=units*pip;
+    var s=spec(),q=s.q,rate=rateOf(q),entry=val("entry"),sl=val("sl"),bal=val("balance"),lev=val("lev");
+    ccySym=SYM[q]||q;ccyDec=q==="JPY"?0:2;
+    var pd=decs(s.p),pip=s.pip;
     function fp(d){var v=Math.abs(d)/pip;return nf(v,Math.abs(v-Math.round(v))<1e-6?0:1)+" pips"}
+    function toEur(x){return x/rate}
+    $("instInfo").textContent="1 lot = "+(s.u?nf(s.c,0)+" "+s.u:nf(s.c,0)+" × l'indice")+" · coté en "+q+" · 1 pip = "+nf(pip,decs(pip));
 
-    var unitTxt=$("inst").value.slice(0,3)==="EUR"||$("inst").value.slice(0,3)==="GBP"?nf(units,0)+" "+s.u:nf(units,units<10?2:0)+" "+s.u;
-    $("lotBox").innerHTML=
-      '<div class="hero"><span class="k">'+nf(lots,2)+' lot =</span><span class="v">'+unitTxt+'</span><span class="s">contrat '+nf(s.c,0)+' / lot</span></div>'+
-      '<div><span class="k">Mouvement de 1 $</span><span class="v">'+eur(perUsdMove/rate)+'</span><span class="s">'+usd(perUsdMove)+'</span></div>'+
-      '<div><span class="k">1 pip ('+nf(pip,decs(pip))+')</span><span class="v">'+nf(perPip/rate,perPip/rate<0.1?4:2)+' €</span><span class="s">1 point = '+nf(perPoint/rate,perPoint/rate<0.1?4:2)+' €</span></div>'+
-      '<div><span class="k">Valeur exposée</span><span class="v">'+nf(notionalUsd/rate,0)+' €</span><span class="s">'+(isFinite(marginEur)?'marge ≈ '+eur(marginEur):nf(notionalUsd,0)+' $')+'</span></div>';
+    // Trades actifs = ceux qui ont un TP
+    var act=[1,2,3].map(function(n){return{n:n,tp:val("tp"+n)}}).filter(function(t){return isFinite(t.tp)});
+    var noTP=!act.length;if(noTP)act=[{n:1,tp:NaN}];
 
-    // Scénarios
-    var rows=[],warn=[];
-    function pnl(price){return (price-entry)*dir*units}
-    var slUsd=NaN,slEur=NaN;
-    if(isFinite(sl)){
-      slUsd=pnl(sl);slEur=slUsd/rate;
-      if(slUsd>0)warn.push("Le stop loss est du mauvais côté : en "+(dir===1?"buy, il doit être sous":"sell, il doit être au-dessus de")+" l'entrée.");
-      rows.push({cls:"loss",tag:"SL",t:"Stop loss à "+nf(sl,pd)+" · "+fp(sl-entry),d:"écart "+nf(Math.abs(sl-entry),pd)+" · "+nf(Math.abs(sl-entry)/s.p,0)+" points",e:slEur,u:slUsd});
-    }
-    var tps=[];
-    ["tp1","tp2","tp3"].forEach(function(k,i){var p=val(k);if(!isFinite(p))return;var u=pnl(p);tps.push({n:i+1,p:p,u:u});
-      if(u<0)warn.push("Le TP "+(i+1)+" est du mauvais côté de l'entrée.");
-      rows.push({cls:u>=0?"gain":"loss",tag:"TP"+(i+1),t:"Take profit à "+nf(p,pd)+" · "+fp(p-entry),d:"écart "+nf(Math.abs(p-entry),pd)+" · "+nf(Math.abs(p-entry)/s.p,0)+" points",e:u/rate,u:u});
-    });
-    $("scen").innerHTML=rows.map(function(r){
-      var pct=isFinite(bal)&&bal>0?(r.e/bal*100):NaN;
-      return '<div class="sc '+r.cls+'"><span class="tag">'+r.tag+'</span><span class="t">'+r.t+'</span><span class="eur">'+(r.e>=0?"+":"−")+eur(Math.abs(r.e))+'</span><span class="d">'+r.d+' · '+usd(r.u)+'</span><span class="pct">'+(isFinite(pct)?(pct>=0?"+":"−")+nf(Math.abs(pct),2)+" % du solde":"")+'</span></div>';
-    }).join("")||'<p class="hint">Renseigne un stop loss ou un TP.</p>';
-    $("warn").hidden=!warn.length;$("warn").textContent=warn.join(" ");
-    $("rr").innerHTML=(isFinite(slUsd)&&slUsd<0)?tps.filter(function(t){return t.u>0}).map(function(t){return '<span class="chip">TP'+t.n+' · ratio 1 : '+nf(t.u/Math.abs(slUsd),2)+'</span>'}).join(""):"";
+    // Volume pour le risque choisi
+    var rEur=val("riskEur"),rPct=val("riskPct");
+    if(isFinite(rPct)&&rPct>0&&bal>0)rEur=bal*rPct/100;
+    var dist=Math.abs(sl-entry),lotsMax=NaN;
+    if(rEur>0&&dist>0&&rate>0)lotsMax=Math.floor((rEur*rate)/(dist*s.c)*100+1e-9)/100;
+    var per=isFinite(lotsMax)?Math.floor(lotsMax/act.length*100+1e-9)/100:NaN;
+    var autoL=$("autoLots").checked;
+    document.querySelectorAll("[data-auto]").forEach(function(e){e.hidden=!autoL});
+    if(autoL&&isFinite(per)){[1,2,3].forEach(function(n){var on=act.some(function(a){return a.n===n});$("v"+n).value=on?Math.max(per,0.01).toFixed(2):""})}
+    act.forEach(function(a){var v=val("v"+a.n);a.lots=v>0?v:0});
+    var total=act.reduce(function(t,a){return t+a.lots},0);
+    $("totLots").textContent=nf(total,2)+" lot"+(act.length>1?" ("+act.length+" trades)":"");
 
-    // Objectifs en R
-    var dR=Math.abs(sl-entry);
-    if(isFinite(dR)&&dR>0&&isFinite(slUsd)&&slUsd<0){
-      var r1=dR*units/rate;
-      $("rinfo").textContent="1 R = "+fp(dR)+" ("+nf(dR,pd)+" d'écart) = "+eur(r1)+" de risque"+(bal>0?" · "+nf(r1/bal*100,2)+" % du solde":"");
-      $("rlev").innerHTML=[1,2,3].map(function(k){
-        var tgt=entry+dir*k*dR,g=k*r1;
-        return '<div class="sc gain"><span class="tag">'+k+'R</span><span class="t">TP à '+nf(tgt,pd)+' · '+fp(k*dR)+'</span><span class="eur">+'+eur(g)+'</span><span class="d">écart '+nf(k*dR,pd)+' · '+usd(k*dR*units)+'</span><span class="pct">'+(bal>0?"+"+nf(g/bal*100,2)+" % du solde":"")+'</span><span class="use"><button type="button" class="link" data-p="'+tgt.toFixed(pd)+'" data-tp="tp'+k+'">Mettre en TP'+k+'</button></span></div>';
-      }).join("");
-    }else{$("rinfo").textContent="Renseigne un stop loss du bon côté de l'entrée pour calculer le R.";$("rlev").innerHTML="";}
-
-    // Échelle
-    var pts=[{p:entry,l:"Entrée "+(dir===1?"buy":"sell"),c:"e"}];
-    if(isFinite(sl))pts.push({p:sl,l:"SL  "+(slEur>=0?"+":"−")+eur(Math.abs(slEur))+" · "+fp(sl-entry),c:"s"});
-    tps.forEach(function(t){pts.push({p:t.p,l:"TP"+t.n+"  "+(t.u>=0?"+":"−")+eur(Math.abs(t.u/rate))+" · "+fp(t.p-entry),c:"t"})});
-    var ps=pts.map(function(x){return x.p}).filter(isFinite),mx=Math.max.apply(null,ps),mn=Math.min.apply(null,ps),H=210,pad=12;
-    function y(p){return mx===mn?H/2:pad+(mx-p)/(mx-mn)*(H-2*pad)}
-    var html="";
-    if(isFinite(sl)){var a=y(entry),b=y(sl);html+='<div class="zone l" style="top:'+Math.min(a,b)+'px;height:'+Math.abs(a-b)+'px"></div>'}
-    var far=tps.filter(function(t){return t.u>0}).sort(function(a,b){return Math.abs(b.p-entry)-Math.abs(a.p-entry)})[0];
-    if(far){var a2=y(entry),b2=y(far.p);html+='<div class="zone g" style="top:'+Math.min(a2,b2)+'px;height:'+Math.abs(a2-b2)+'px"></div>'}
-    pts.forEach(function(x){if(!isFinite(x.p))return;html+='<div class="mk '+x.c+'" style="top:'+y(x.p)+'px"><span class="p">'+nf(x.p,pd)+'</span><span class="ln"></span><span class="lb">'+x.l+'</span></div>'});
-    $("ladder").innerHTML=html;
-
-    // Volume pour un risque donné
     $("invTxt").className="hint";
-    if(isFinite(lotsMax)&&lotsMax>=0.01){
-      $("invLots").textContent=nf(lotsMax,2)+" lot";
-      $("invTxt").textContent="max pour risquer "+eur(rEur)+(isFinite(rPct)&&rPct>0?" ("+nf(rPct,2)+" % du solde)":"")+" avec un stop à "+fp(dist)+" · perte réelle "+eur(lotsMax*s.c*dist/rate);
-    }else if(isFinite(lotsMax)){
-      $("invLots").textContent="0,01 lot";$("invTxt").className="hint bad";
-      $("invTxt").textContent="Même le plus petit volume dépasse ce risque : perte de "+eur(0.01*s.c*dist/rate)+" au stop. Rapproche ton stop ou augmente le risque.";
+    if(isFinite(per)&&per>=0.01){
+      $("invLots").textContent=nf(per*act.length,2)+" lot";
+      $("invTxt").textContent=(act.length>1?"soit "+act.length+" trades de "+nf(per,2)+" lot · ":"")+"risque max "+eur(rEur)+(rPct>0?" ("+nf(rPct,2)+" % du solde)":"")+" avec un stop à "+fp(dist)+" · perte réelle "+eur(toEur(per*act.length*s.c*dist));
+    }else if(isFinite(per)){
+      $("invLots").textContent=nf(0.01*act.length,2)+" lot";$("invTxt").className="hint bad";
+      $("invTxt").textContent=(act.length>1?"Pas assez pour "+act.length+" trades : 0,01 lot chacun":"Même 0,01 lot")+" dépasse ton risque, avec une perte de "+eur(toEur(0.01*act.length*s.c*dist))+" au stop. Rapproche ton stop, retire un TP ou augmente le risque.";
     }else{$("invLots").textContent="—";$("invTxt").textContent="indique un risque, un prix d'entrée et un stop loss";}
 
-    // Tableau
-    var list=[0.01,0.02,0.05,0.1,0.2,0.5,1];
-    if(list.indexOf(Math.round(lots*100)/100)<0&&isFinite(lots)&&lots>0){list.push(Math.round(lots*100)/100);list.sort(function(a,b){return a-b})}
-    var tp=tps.length?tps[tps.length-1]:null;
-    var th='<tr><th>Lots</th><th>Par pip</th><th>Par 1 $</th><th>Au SL</th><th>'+(tp?"Au TP"+tp.n:"Au TP")+'</th><th>% solde au SL</th></tr>';
-    $("tab").innerHTML=th+list.map(function(L){
-      var u=L*s.c,sle=isFinite(sl)?(sl-entry)*dir*u/rate:NaN,tpe=tp?(tp.p-entry)*dir*u/rate:NaN;
-      var cur=Math.abs(L-lots)<1e-9?' class="cur"':'';
-      return '<tr'+cur+'><td>'+nf(L,2)+'</td><td>'+nf(u*pip/rate,u*pip/rate<0.1?3:2)+' €</td><td>'+eur(u/rate)+'</td><td class="l">'+(isFinite(sle)?eur(sle):"—")+'</td><td class="g">'+(isFinite(tpe)?"+"+eur(tpe):"—")+'</td><td>'+(isFinite(sle)&&bal>0?nf(sle/bal*100,2)+" %":"—")+'</td></tr>';
-    }).join("");
+    // Bloc volume total
+    var units=total*s.c,perPip=units*pip,notional=units*entry,marg=(lev>0)?toEur(notional)/lev:NaN;
+    $("lotBox").innerHTML=
+      '<div class="hero"><span class="k">'+nf(total,2)+' lot au total =</span><span class="v">'+(s.u?nf(units,units<10?2:0)+" "+s.u:money(units)+" / point")+'</span><span class="s">contrat '+nf(s.c,0)+' / lot</span></div>'+
+      '<div><span class="k">1 pip ('+nf(pip,decs(pip))+')</span><span class="v">'+nf(toEur(perPip),toEur(perPip)<0.1?4:2)+' €</span><span class="s">'+money(perPip)+'</span></div>'+
+      '<div><span class="k">Variation de 1,00</span><span class="v">'+eur(toEur(units))+'</span><span class="s">'+money(units)+'</span></div>'+
+      '<div><span class="k">Valeur exposée</span><span class="v">'+nf(toEur(notional),0)+' €</span><span class="s">'+(isFinite(marg)?"marge ≈ "+eur(marg):money(notional))+'</span></div>';
 
-    // Calibration
+    // Trades
+    var warn=[];
+    function pnl(price,lots){return (price-entry)*dir*lots*s.c}
+    var slTot=isFinite(sl)?toEur(pnl(sl,total)):NaN;
+    if(isFinite(sl)&&pnl(sl,1)>0)warn.push("Le stop loss est du mauvais côté : en "+(dir===1?"buy, il doit être sous":"sell, il doit être au-dessus de")+" l'entrée.");
+    act.forEach(function(a){a.slE=isFinite(sl)?toEur(pnl(sl,a.lots)):NaN;a.tpE=isFinite(a.tp)?toEur(pnl(a.tp,a.lots)):NaN;
+      if(isFinite(a.tp)&&pnl(a.tp,1)<0)warn.push("Le TP "+a.n+" est du mauvais côté de l'entrée.");
+      if(!(a.lots>0))warn.push("Le trade "+a.n+" n'a pas de volume.");});
+    var html="";
+    if(isFinite(sl))html+=card("loss","SL","Stop loss à "+nf(sl,pd)+" · "+fp(sl-entry),"touché sur "+(act.length>1?"les "+act.length+" trades":"le trade")+" · "+money(pnl(sl,total)),slTot,bal);
+    act.forEach(function(a){if(!isFinite(a.tp))return;
+      html+=card(a.tpE>=0?"gain":"loss","T"+a.n,"Trade "+a.n+" · "+nf(a.lots,2)+" lot → TP "+nf(a.tp,pd),fp(a.tp-entry)+" · risque "+eur(Math.abs(a.slE))+" · "+money(pnl(a.tp,a.lots)),a.tpE,bal)});
+    $("scen").innerHTML=html||'<p class="hint">Renseigne un stop loss ou un TP.</p>';
+    $("warn").hidden=!warn.length;$("warn").textContent=warn.join(" ");
+    $("rr").innerHTML=(isFinite(sl)&&pnl(sl,1)<0)?act.filter(function(a){return isFinite(a.tp)&&pnl(a.tp,1)>0}).map(function(a){return '<span class="chip">Trade '+a.n+' · ratio 1 : '+nf(Math.abs(a.tp-entry)/dist,2)+'</span>'}).join(""):"";
+
+    // Tableau des issues (TP triés du plus proche au plus lointain)
+    var tps=act.filter(function(a){return isFinite(a.tp)}).sort(function(x,y){return Math.abs(x.tp-entry)-Math.abs(y.tp-entry)});
+    var rows="";
+    function cell(v){return '<td class="'+(v>=0?"g":"l")+'">'+sgn(v)+(bal>0?'<small>'+(v>=0?"+":"−")+nf(Math.abs(v/bal*100),2)+' %</small>':'')+'</td>'}
+    if(isFinite(sl)&&tps.length){
+      rows+='<tr><th>Le prix touche…</th><th>Stop fixe</th><th>Stop à l\'entrée</th></tr>';
+      rows+='<tr><td>Le SL d\'abord</td>'+cell(slTot)+cell(slTot)+'</tr>';
+      for(var k=1;k<=tps.length;k++){
+        var g=0,l=0;tps.forEach(function(t,i){if(i<k)g+=t.tpE;else l+=t.slE});
+        var lab=k===tps.length?(tps.length>1?"Tous les TP":"Le TP"):tps.slice(0,k).map(function(t){return "TP"+t.n}).join(" puis ")+", puis le SL";
+        rows+='<tr><td>'+lab+'</td>'+cell(g+l)+cell(g)+'</tr>';
+      }
+    }
+    $("res").innerHTML=rows||'<tr><td>Renseigne un stop loss et au moins un TP.</td></tr>';
+
+    // Objectifs en R (pour tout le volume)
+    if(dist>0&&isFinite(sl)&&pnl(sl,1)<0&&total>0){
+      var r1=toEur(dist*total*s.c);
+      $("rinfo").textContent="1 R = "+fp(dist)+" = "+eur(r1)+" de risque sur "+nf(total,2)+" lot"+(bal>0?" · "+nf(r1/bal*100,2)+" % du solde":"");
+      $("rlev").innerHTML=[1,2,3].map(function(k){var tgt=entry+dir*k*dist;
+        return '<div class="sc gain"><span class="tag">'+k+'R</span><span class="t">TP à '+nf(tgt,pd)+' · '+fp(k*dist)+'</span><span class="eur">+'+eur(k*r1)+'</span><span class="d">si tout le volume sort ici</span><span class="pct">'+(bal>0?"+"+nf(k*r1/bal*100,2)+" % du solde":"")+'</span><span class="use"><button type="button" class="link" data-p="'+tgt.toFixed(pd)+'" data-tp="tp'+k+'">Mettre en TP'+k+'</button></span></div>'}).join("");
+    }else{$("rinfo").textContent="Renseigne un stop loss du bon côté de l'entrée et un volume pour calculer le R.";$("rlev").innerHTML="";}
+
+    // Échelle de prix
+    var pts=[{p:entry,l:"Entrée "+(dir===1?"buy":"sell"),c:"e"}];
+    if(isFinite(sl))pts.push({p:sl,l:"SL "+sgn(slTot)+" · "+fp(sl-entry),c:"s"});
+    tps.forEach(function(t){pts.push({p:t.tp,l:"TP"+t.n+" "+sgn(t.tpE)+" · "+fp(t.tp-entry),c:"t"})});
+    var ps=pts.map(function(x){return x.p}).filter(isFinite),mx=Math.max.apply(null,ps),mn=Math.min.apply(null,ps),H=210,pad=12;
+    function y(p){return mx===mn?H/2:pad+(mx-p)/(mx-mn)*(H-2*pad)}
+    var lh="";
+    if(isFinite(sl)&&isFinite(entry)){var a1=y(entry),b1=y(sl);lh+='<div class="zone l" style="top:'+Math.min(a1,b1)+'px;height:'+Math.abs(a1-b1)+'px"></div>'}
+    var far=tps.filter(function(t){return t.tpE>0}).slice(-1)[0];
+    if(far){var a2=y(entry),b2=y(far.tp);lh+='<div class="zone g" style="top:'+Math.min(a2,b2)+'px;height:'+Math.abs(a2-b2)+'px"></div>'}
+    pts.forEach(function(x){if(isFinite(x.p))lh+='<div class="mk '+x.c+'" style="top:'+y(x.p)+'px"><span class="p">'+nf(x.p,pd)+'</span><span class="ln"></span><span class="lb">'+x.l+'</span></div>'});
+    $("ladder").innerHTML=lh;
+
+    // Comparatif par trade
+    var list=[0.01,0.02,0.05,0.1,0.2,0.5,1],cur=act[0]?Math.round(act[0].lots*100)/100:NaN;
+    if(cur>0&&list.indexOf(cur)<0){list.push(cur);list.sort(function(a,b){return a-b})}
+    $("tab").innerHTML='<tr><th>Lots</th><th>Par pip</th><th>Par 1,00</th><th>Au SL</th><th>% solde</th></tr>'+list.map(function(L){
+      var u=L*s.c,se=isFinite(sl)?toEur(pnl(sl,L)):NaN;
+      return '<tr'+(Math.abs(L-cur)<1e-9?' class="cur"':'')+'><td>'+nf(L,2)+'</td><td>'+nf(toEur(u*pip),toEur(u*pip)<0.1?3:2)+' €</td><td>'+eur(toEur(u))+'</td><td class="l">'+(isFinite(se)?eur(se):"—")+'</td><td>'+(isFinite(se)&&bal>0?nf(se/bal*100,2)+" %":"—")+'</td></tr>'}).join("");
+
+    // Calibration du taux
     var cu=Math.abs(val("cOut")-val("cIn"))*val("cLots")*s.c,ce=Math.abs(val("cEur"));
-    $("cOutTxt").textContent=(cu>0&&ce>0)?"Écart "+usd(cu)+" pour "+eur(ce)+" affichés → EUR/USD ≈ "+nf(cu/ce,4)+" (même instrument que ci-dessus)":"Renseigne un trade clôturé.";
+    $("cOutTxt").textContent=q==="EUR"?"Instrument coté en euros : pas de conversion.":(cu>0&&ce>0)?"Écart "+money(cu)+" pour "+eur(ce)+" affichés → EUR/"+q+" ≈ "+nf(cu/ce,4)+" (même instrument que ci-dessus)":"Renseigne un trade clôturé.";
     save();
   }
 
-  // Taux EUR/USD automatique
+  function card(cls,tag,t,d,e,bal){
+    var pct=bal>0?(e>=0?"+":"−")+nf(Math.abs(e/bal*100),2)+" % du solde":"";
+    return '<div class="sc '+cls+'"><span class="tag">'+tag+'</span><span class="t">'+t+'</span><span class="eur">'+(isFinite(e)?sgn(e):"—")+'</span><span class="d">'+d+'</span><span class="pct">'+pct+'</span></div>';
+  }
+
+  // Taux de change automatiques (BCE)
   function status(t){$("rateStatus").textContent=t}
   function getJSON(u){var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort()},6000);
     return fetch(u,c?{signal:c.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.json()})}
-  function fk(j){return{r:j.rates&&j.rates.USD,d:j.date,s:"BCE"}}
+  var LIST="USD,GBP,JPY,AUD,HKD,CHF";
+  function fk(j){return{r:j.rates,d:j.date,s:"BCE"}}
   var SOURCES=[
-    {u:"https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD",f:fk},
-    {u:"https://api.frankfurter.app/latest?from=EUR&to=USD",f:fk},
-    {u:"https://open.er-api.com/v6/latest/EUR",f:function(j){return{r:j.rates&&j.rates.USD,d:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10),s:"ExchangeRate-API"}}}
+    {u:"https://api.frankfurter.dev/v1/latest?base=EUR&symbols="+LIST,f:fk},
+    {u:"https://api.frankfurter.app/latest?from=EUR&to="+LIST,f:fk},
+    {u:"https://open.er-api.com/v6/latest/EUR",f:function(j){return{r:j.rates,d:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10),s:"ExchangeRate-API"}}}
   ];
   var busy=false;
   function refreshRate(){
     if(!$("autoRate").checked){status("Taux saisi à la main : coche la case pour revenir à la mise à jour automatique.");return}
-    if(busy)return;busy=true;status("Mise à jour du taux…");
+    if(busy)return;busy=true;status("Mise à jour des taux…");
     var i=0;
     (function next(){
-      if(i>=SOURCES.length){busy=false;status("Pas de connexion : dernier taux enregistré utilisé ("+String($("rate").value).replace(".",",")+").");return}
-      var s=SOURCES[i++];
-      getJSON(s.u).then(function(j){var o=s.f(j);if(!(o.r>0.5&&o.r<2))throw new Error("taux");
-        $("rate").value=Number(o.r).toFixed(4);calc();busy=false;
-        status("Taux "+o.s+" du "+String(o.d).split("-").reverse().join("/")+" · actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
+      if(i>=SOURCES.length){busy=false;status("Pas de connexion : derniers taux enregistrés utilisés.");return}
+      var src=SOURCES[i++];
+      getJSON(src.u).then(function(j){var o=src.f(j);if(!o.r||!(o.r.USD>0.5&&o.r.USD<2))throw new Error("taux");
+        LIST.split(",").forEach(function(k){if(o.r[k]>0)RATES[k]=Number(o.r[k])});
+        busy=false;showRate();calc();
+        status("Taux "+o.s+" du "+String(o.d).split("-").reverse().join("/")+" · actualisés à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
       }).catch(next);
     })();
   }
 
   load();
-  $("lots").addEventListener("input",function(){$("autoLots").checked=false});
+  ["v1","v2","v3"].forEach(function(i){$(i).addEventListener("input",function(){$("autoLots").checked=false})});
   ids.forEach(function(i){$(i).addEventListener("input",calc)});
-  $("inst").addEventListener("change",function(){
-    var k=$("inst").value;if(k!=="CUSTOM"){$("contract").value=SPECS[k].c;$("pointSize").value=SPECS[k].p;$("pipSize").value=SPECS[k].pip}calc()});
+  $("inst").addEventListener("change",function(){var b=INST[$("inst").value];$("contract").value=b.c;$("pipSize").value=b.pip;showRate();calc()});
   $("riskEur").addEventListener("input",function(){$("riskPct").value=""});
   $("dirBuy").addEventListener("click",function(){setDir(1)});
   $("dirSell").addEventListener("click",function(){setDir(-1)});
-  $("rlev").addEventListener("click",function(e){var b=e.target.closest("button[data-tp]");if(!b)return;$(b.dataset.tp).value=b.dataset.p;calc()});
-  $("cApply").addEventListener("click",function(){
-    var s=spec(),cu=Math.abs(val("cOut")-val("cIn"))*val("cLots")*s.c,ce=Math.abs(val("cEur"));
-    if(cu>0&&ce>0){$("rate").value=(cu/ce).toFixed(4);$("autoRate").checked=false;status("Taux calculé depuis ton trade : la mise à jour automatique est désactivée.");calc()}});
-  $("rate").addEventListener("input",function(){if($("autoRate").checked){$("autoRate").checked=false;save()}status("Taux saisi à la main : coche la case pour revenir à la mise à jour automatique.")});
   $("autoLots").addEventListener("change",calc);
+  $("rate").addEventListener("input",function(){var q=spec().q,v=val("rate");if(v>0)RATES[q]=v;
+    if($("autoRate").checked)$("autoRate").checked=false;status("Taux saisi à la main : coche la case pour revenir à la mise à jour automatique.");calc()});
   $("autoRate").addEventListener("change",function(){save();refreshRate()});
+  $("cApply").addEventListener("click",function(){var s=spec(),cu=Math.abs(val("cOut")-val("cIn"))*val("cLots")*s.c,ce=Math.abs(val("cEur"));
+    if(s.q!=="EUR"&&cu>0&&ce>0){RATES[s.q]=+(cu/ce).toFixed(4);showRate();$("autoRate").checked=false;status("Taux calculé depuis ton trade : la mise à jour automatique est désactivée.");calc()}});
+  $("rlev").addEventListener("click",function(e){var b=e.target.closest("button[data-tp]");if(!b)return;$(b.dataset.tp).value=b.dataset.p;calc()});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refreshRate()});
+  showRate();
   setDir(dir);
   refreshRate();
 })();
 </script>
-
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
