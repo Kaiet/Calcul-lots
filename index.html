@@ -418,9 +418,9 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   var MARKET_SOURCES={
     BTCUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",p:function(j){return j.bitcoin&&j.bitcoin.usd}},
     ETHUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd",p:function(j){return j.ethereum&&j.ethereum.usd}},
-    EURUSD:{u:"https://api.frankfurter.app/latest?from=EUR&to=USD",p:function(j){return j.rates&&j.rates.USD}},
-    GBPUSD:{u:"https://api.frankfurter.app/latest?from=GBP&to=USD",p:function(j){return j.rates&&j.rates.USD}},
-    USDJPY:{u:"https://api.frankfurter.app/latest?from=USD&to=JPY",p:function(j){return j.rates&&j.rates.JPY?1/j.rates.JPY:null}},
+    EURUSD:{u:"https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD",p:function(j){return j.rates&&j.rates.USD}},
+    GBPUSD:{u:"https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD",p:function(j){return j.rates&&j.rates.USD}},
+    USDJPY:{u:"https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY",p:function(j){return j.rates&&j.rates.JPY?1/j.rates.JPY:null}},
     XAUUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=tether-gold&vs_currencies=usd",p:function(j){return j["tether-gold"]&&j["tether-gold"].usd}},
     XAGUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=silver&vs_currencies=usd",p:function(j){return j.silver&&j.silver.usd}}
   };
