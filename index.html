@@ -145,6 +145,18 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   <div class="grid">
     <!-- Saisie -->
     <div class="col">
+      <section class="panel" style="padding:12px;gap:10px">
+        <div class="row">
+          <label>Nombre de pips personnalisé
+            <input id="customPips" type="number" inputmode="decimal" step="any" value="100" min="0">
+          </label>
+          <label>Valeur en euros
+            <span id="customPipsVal" style="font:600 16px var(--f-mono);">—</span> €
+          </label>
+        </div>
+        <p class="hint">Entrez un nombre de pips (ex. 100) pour voir immédiatement la valeur en euros de ce mouvement sur votre volume total.</p>
+      </section>
+
       <section class="panel" aria-labelledby="h-pos">
         <h2 id="h-pos">Position</h2>
         <label for="inst">Instrument
@@ -201,6 +213,11 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
             </optgroup>
           </select>
         </label>
+        <div class="autorow" style="margin-top:6px">
+          <button type="button" id="btnFav" class="link">☆ Ajouter aux favoris</button>
+          <div id="favChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
+          <span class="hint" id="favHint" style="font-size:12px"></span>
+        </div>
         <p class="hint" id="instInfo"></p>
         <details>
           <summary>Taille du contrat et du pip</summary>
@@ -225,6 +242,10 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
           <label for="sl">Stop loss (commun)
             <input id="sl" type="number" inputmode="decimal" step="any" value="4085">
           </label>
+        </div>
+        <div class="autorow" style="margin-top:6px">
+          <button type="button" id="btnMarket" class="link">🔄 Charger le prix du marché</button>
+          <span class="hint" id="marketStatus" style="font-size:12px"></span>
         </div>
         <div class="trow">
           <span class="tn">Trade 1</span>
@@ -255,7 +276,7 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
             <input id="rate" type="number" inputmode="decimal" step="any" value="1.11">
           </label>
         </div>
-        <p class="hint">Le solde ne compte pas le crédit bonus.</p>
+        <p class="hint">Le solde ne compte pas le crédit bonus. Saisis le solde de ton compte (une appli web statique ne peut pas se connecter à ton courtier pour le mettre à jour automatiquement : mets-le à jour après chaque dépôt ou retrait).</p>
         <div class="autorow"><label class="chk" for="autoRate"><input id="autoRate" type="checkbox" checked> Mettre à jour les taux de change à chaque ouverture</label><span class="hint" id="rateStatus"></span></div>
         <label for="lev">Levier (facultatif, pour la marge)
           <input id="lev" type="number" inputmode="numeric" step="1" placeholder="ex. 100 pour 1:100">
@@ -334,8 +355,21 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   var RATES={USD:1.11,GBP:0.86,JPY:170,AUD:1.7,HKD:8.6,CHF:0.94}; // valeurs de départ, remplacées par la mise à jour
   var $=function(id){return document.getElementById(id)};
   var ids=["inst","contract","pipSize","entry","sl","tp1","tp2","tp3","v1","v2","v3","balance","lev","riskEur","riskPct","cIn","cOut","cLots","cEur"];
-  var dir=-1, KEY="calc-lots-v2", OLD="calc-lots-v1", ccySym="$", ccyDec=2;
+  var dir=-1, KEY="calc-lots-v2", OLD="calc-lots-v1", FAV_KEY="calc-lots-favs", favorites=[], ccySym="$", ccyDec=2, lastPerPip=0, rate=1;
 
+  function toEurX(x){return x/rate;}
+  function setSLFromPips(){
+    var n=val("customPips");if(!isFinite(n)||n<0)return;
+    var entry=val("entry");if(!isFinite(entry))return;
+    var s=spec();
+    $("sl").value=(entry-dir*n*s.pip).toFixed(decs(s.p));
+  }
+  function updateCustomPips(){
+    var cp=$("customPips");if(!cp)return;
+    var n=val("customPips");
+    if(!isFinite(n)||n<0){$("customPipsVal").textContent="—";return;}
+    $("customPipsVal").textContent=nf(toEurX(lastPerPip*n),2)+" €";
+  }
   function nf(v,d){if(!isFinite(v))return "—";return v.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})}
   function eur(v){return nf(v,2)+" €"}
   function sgn(v){return (v>=0?"+":"−")+eur(Math.abs(v))}
@@ -357,11 +391,64 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
     if(o.rates)for(var k in o.rates)if(o.rates[k]>0)RATES[k]=o.rates[k];
   }catch(e){}}
 
+  // ---------- Favoris ----------
+  function loadFavorites(){try{var raw=localStorage.getItem(FAV_KEY);favorites=raw?JSON.parse(raw):[];if(!Array.isArray(favorites))favorites=[]}catch(e){favorites=[]}}
+  function saveFavorites(){try{localStorage.setItem(FAV_KEY,JSON.stringify(favorites))}catch(e){}}
+  function renderFavorites(){
+    var inst=$("inst").value;$("btnFav").textContent=isFavorite(inst)?"★ Retirer des favoris":"☆ Ajouter aux favoris";
+    var box=$("favChips");box.innerHTML="";
+    if(!favorites.length){box.innerHTML='<span class="hint" style="font-size:12px">Aucun favori pour l instant</span>';return}
+    favorites.forEach(function(s){
+      var b=INST[s]||INST.CUSTOM;
+      var chip=document.createElement("button");
+      chip.type="button";chip.className="chip";chip.textContent=s+(b.u?" · "+b.u:"");
+      chip.title="Charger "+s;chip.onclick=function(){$("inst").value=s;$("inst").dispatchEvent(new Event("change"))};
+      box.appendChild(chip);
+    });
+    $("favHint").textContent=favorites.length+" favori"+(favorites.length>1?"s":"")+" · clique sur un favori pour le charger";
+  }
+  function isFavorite(s){return favorites.indexOf(s)>=0}
+  function toggleFavorite(s){
+    var i=favorites.indexOf(s);if(i>=0)favorites.splice(i,1);else favorites.push(s);
+    saveFavorites();renderFavorites();calc();
+  }
   function showRate(){var q=spec().q;$("rateWrap").hidden=q==="EUR";$("rateLbl").textContent="Taux EUR/"+q;if(q!=="EUR")$("rate").value=RATES[q]}
+
+  // ---------- Prix du marché ----------
+  var MARKET_SOURCES={
+    BTCUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",p:function(j){return j.bitcoin&&j.bitcoin.usd}},
+    ETHUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd",p:function(j){return j.ethereum&&j.ethereum.usd}},
+    EURUSD:{u:"https://api.frankfurter.app/latest?from=EUR&to=USD",p:function(j){return j.rates&&j.rates.USD}},
+    GBPUSD:{u:"https://api.frankfurter.app/latest?from=GBP&to=USD",p:function(j){return j.rates&&j.rates.USD}},
+    USDJPY:{u:"https://api.frankfurter.app/latest?from=USD&to=JPY",p:function(j){return j.rates&&j.rates.JPY?1/j.rates.JPY:null}},
+    XAUUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=gold&vs_currencies=usd",p:function(j){return j.gold&&j.gold.usd}},
+    XAGUSD:{u:"https://api.coingecko.com/api/v3/simple/price?ids=silver&vs_currencies=usd",p:function(j){return j.silver&&j.silver.usd}}
+  };
+  function fetchMarketPrice(sym,cb){
+    var src=MARKET_SOURCES[sym];if(!src){cb(null,"Prix de marché non disponible pour cet actif.");return}
+    var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort();cb(null,"Délai d attente dépassé.")},8000);
+    fetch(src.u,c?{signal:c.signal,cache:"no-store"}:{cache:"no-store"}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){var v=src.p(j);if(!v||!isFinite(v))throw new Error("prix");cb(v,null)}).catch(function(e){clearTimeout(t);cb(null,e.message||"Impossible de charger le prix du marché.")})
+  }
+  function fillMarket(){
+    var sym=$("inst").value;var s=spec();
+    $("marketStatus").textContent="Recherche du prix du marché…";
+    fetchMarketPrice(sym,function(p,err){
+      if(err){$("marketStatus").textContent=err;return}
+      price=parseFloat(p);if(!isFinite(price)||price<=0){$("marketStatus").textContent="Prix de marché non disponible pour "+sym+" (réponse : "+String(p)+").";return}
+      $("entry").value=price.toFixed(decs(s.p));
+      $("marketStatus").textContent="Prix marché : "+price.toFixed(decs(s.p))+" (indicatif) · vérifie sur ton courtier.";
+      var dist=50*s.pip;
+      $("sl").value=(price-dir*dist).toFixed(decs(s.p));
+      $("tp1").value=(price+dir*dist).toFixed(decs(s.p));
+      $("tp2").value="";$("tp3").value="";
+      $("autoLots").checked=false;
+      calc();
+    });
+  }
   function setDir(d){dir=d;$("dirBuy").setAttribute("aria-pressed",d===1);$("dirSell").setAttribute("aria-pressed",d===-1);calc()}
 
   function calc(){
-    var s=spec(),q=s.q,rate=rateOf(q),entry=val("entry"),sl=val("sl"),bal=val("balance"),lev=val("lev");
+    var s=spec(),q=s.q,entry=val("entry"),sl=val("sl"),bal=val("balance"),lev=val("lev");rate=rateOf(q);
     ccySym=SYM[q]||q;ccyDec=q==="JPY"?0:2;
     var pd=decs(s.p),pip=s.pip;
     function fp(d){var v=Math.abs(d)/pip;return nf(v,Math.abs(v-Math.round(v))<1e-6?0:1)+" pips"}
@@ -396,11 +483,15 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
 
     // Bloc volume total
     var units=total*s.c,perPip=units*pip,notional=units*entry,marg=(lev>0)?toEur(notional)/lev:NaN;
+    lastPerPip=perPip;
     $("lotBox").innerHTML=
       '<div class="hero"><span class="k">'+nf(total,2)+' lot au total =</span><span class="v">'+(s.u?nf(units,units<10?2:0)+" "+s.u:money(units)+" / point")+'</span><span class="s">contrat '+nf(s.c,0)+' / lot</span></div>'+
       '<div><span class="k">1 pip ('+nf(pip,decs(pip))+')</span><span class="v">'+nf(toEur(perPip),toEur(perPip)<0.1?4:2)+' €</span><span class="s">'+money(perPip)+'</span></div>'+
+      '<div><span class="k">50 pips</span><span class="v">'+nf(toEur(perPip*50),2)+' €</span><span class="s">'+money(perPip*50)+'</span></div>'+
+      '<div><span class="k">100 pips</span><span class="v">'+nf(toEur(perPip*100),2)+' €</span><span class="s">'+money(perPip*100)+'</span></div>'+
       '<div><span class="k">Variation de 1,00</span><span class="v">'+eur(toEur(units))+'</span><span class="s">'+money(units)+'</span></div>'+
       '<div><span class="k">Valeur exposée</span><span class="v">'+nf(toEur(notional),0)+' €</span><span class="s">'+(isFinite(marg)?"marge ≈ "+eur(marg):money(notional))+'</span></div>';
+    updateCustomPips();
 
     // Trades
     var warn=[];
@@ -499,10 +590,10 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
     })();
   }
 
-  load();
+  load();loadFavorites();renderFavorites();
   ["v1","v2","v3"].forEach(function(i){$(i).addEventListener("input",function(){$("autoLots").checked=false})});
   ids.forEach(function(i){$(i).addEventListener("input",calc)});
-  $("inst").addEventListener("change",function(){var b=INST[$("inst").value];$("contract").value=b.c;$("pipSize").value=b.pip;showRate();calc()});
+  $("inst").addEventListener("change",function(){var b=INST[$("inst").value];$("contract").value=b.c;$("pipSize").value=b.pip;showRate();renderFavorites();setSLFromPips();calc()});
   $("riskEur").addEventListener("input",function(){$("riskPct").value=""});
   $("dirBuy").addEventListener("click",function(){setDir(1)});
   $("dirSell").addEventListener("click",function(){setDir(-1)});
@@ -510,9 +601,12 @@ footer{font-size:12.5px;color:var(--muted);max-width:75ch}
   $("rate").addEventListener("input",function(){var q=spec().q,v=val("rate");if(v>0)RATES[q]=v;
     if($("autoRate").checked)$("autoRate").checked=false;status("Taux saisi à la main : coche la case pour revenir à la mise à jour automatique.");calc()});
   $("autoRate").addEventListener("change",function(){save();refreshRate()});
+  $("btnFav").addEventListener("click",function(){toggleFavorite($("inst").value)});
+  $("btnMarket").addEventListener("click",fillMarket);
   $("cApply").addEventListener("click",function(){var s=spec(),cu=Math.abs(val("cOut")-val("cIn"))*val("cLots")*s.c,ce=Math.abs(val("cEur"));
     if(s.q!=="EUR"&&cu>0&&ce>0){RATES[s.q]=+(cu/ce).toFixed(4);showRate();$("autoRate").checked=false;status("Taux calculé depuis ton trade : la mise à jour automatique est désactivée.");calc()}});
   $("rlev").addEventListener("click",function(e){var b=e.target.closest("button[data-tp]");if(!b)return;$(b.dataset.tp).value=b.dataset.p;calc()});
+  $("customPips").addEventListener("input",function(){setSLFromPips();calc();});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refreshRate()});
   showRate();
   setDir(dir);
